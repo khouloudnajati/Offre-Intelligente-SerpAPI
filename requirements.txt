@@ -1,0 +1,16 @@
+streamlit>=1.40,<2
+PyMuPDF>=1.24
+spacy>=3.8,<4
+sentence-transformers>=3,<6
+scikit-learn>=1.5
+langgraph>=1,<2
+google-genai>=1
+pytest>=8
+
+plotly>=5
+gensim>=4.3.3,<5
+
+requests>=2.32
+beautifulsoup4>=4.12
+
+python-dotenv>=1.0

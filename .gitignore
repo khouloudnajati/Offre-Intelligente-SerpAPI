@@ -1,0 +1,14 @@
+.env
+models/
+career.db
+__pycache__/
+
+.env
+.venv/
+venv/
+models/
+*.safetensors
+*.bin
+*.db
+__pycache__/
+.pytest_cache/
