@@ -1,7 +1,7 @@
 import streamlit as st
 import html,hashlib
 from engine import analyze,pdf_text,extract,db
-from live_catalog import profile_queries, fetch_targeted_offers
+from live_catalog import fetch_offers
 from advice import improvement
 from advanced import retrieve
 st.set_page_config(page_title='Offre Intelligente',page_icon='🎓',layout='wide')
@@ -54,7 +54,7 @@ if page=='Mes candidatures':
    if new!=status:
     with db() as c: c.execute('UPDATE applications SET status=? WHERE id=?',(new,id))
 else:
- st.caption('Recherche ciblée Google Jobs via SerpAPI • disponibilité à confirmer sur le site original.')
+ st.caption('Collecte directe sur Stage.ma, Stagiaires.ma et ReKrute • disponibilité à confirmer sur le site original.')
  a,b,c=st.columns(3)
  a.link_button('Stage.ma','https://stage.ma/offres-stage'); b.link_button('Stagiaires.ma','https://www.stagiaires.ma'); c.link_button('ReKrute','https://www.rekrute.com')
  if not f:
@@ -62,15 +62,12 @@ else:
   st.stop()
  if not info: st.error('CV sans texte exploitable.'); st.stop()
  @st.cache_data(ttl=3600,show_spinner=False)
- def online(queries): return fetch_targeted_offers(queries)
- queries=profile_queries(info["skills"])
- if not queries:
-  st.warning("Pas assez de compétences reconnues pour cibler la recherche."); st.stop()
- st.write("Métiers recherchés automatiquement :"); tags(queries)
+ def online():
+  return fetch_offers()
  if st.button('Actualiser les offres'): online.clear()
  with st.spinner('Recherche des annonces en ligne…'):
-  OFFERS,status=online(queries)
- with st.expander('État des sources'):
+  OFFERS,status=online()
+ with st.expander('État des sources', expanded=True):
   for source,message in status.items(): st.write(source+': '+message)
  if not OFFERS:
   st.warning('Aucune annonce récupérée. Consultez les sources ou réessayez. Aucun catalogue fixe utilisé.')
@@ -81,7 +78,7 @@ else:
  with st.expander('Mon profil détecté'):
   tags(info['skills']); st.write('Diplômes :',', '.join(info['degrees']) or 'Non détectés'); st.caption(info['mode'])
  st.subheader('Offres recommandées pour vous')
- a,b,c=st.columns(3); q=a.text_input('Métier ou compétence'); city=b.selectbox('Ville',['Toutes']+sorted({o['city'] for o in OFFERS})); minimum=c.slider('Compatibilité minimale',0,100,40)
+ a,b,c=st.columns(3); q=a.text_input('Métier ou compétence'); city=b.selectbox('Ville',['Toutes']+sorted({o['city'] for o in OFFERS})); minimum=c.slider('Compatibilité minimale',0,100,30)
  sources=st.multiselect("Sources",sorted({o["source"] for o in OFFERS}),default=sorted({o["source"] for o in OFFERS}))
  kinds=st.multiselect("Types de contrat",sorted({o["kind"] for o in OFFERS}),default=sorted({o["kind"] for o in OFFERS}))
  count=0

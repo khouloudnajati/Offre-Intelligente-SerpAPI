@@ -125,7 +125,7 @@ def collect(source, config):
             path = urlsplit(u).path
             if allowed_host(u, domains) and re.search('/offres-stage/[^/]+|/stage-emploi-maroc/[^/]+|offre-emploi-[^/]+\\.html', path) and (u not in links):
                 links.append(u)
-        for u in links[:12]:
+        for u in links[:30]:
             try:
                 jobs.extend(parse_jobs(get(u), u, source, domains))
             except (requests.RequestException, ValueError) as e:
@@ -166,7 +166,7 @@ PROFILE_QUERIES = [
 def profile_queries(skills):
     present = {x.casefold() for x in skills}
     ranked = sorted(PROFILE_QUERIES, key=lambda item: -len(present & {x.casefold() for x in item[1]}))
-    return tuple(name for name, terms in ranked if len(present & {x.casefold() for x in terms}) >= 2)[:3]
+    return tuple(name for name, terms in ranked if len(present & {x.casefold() for x in terms}) >= 2)[:10]
 
 
 def relevant(job, query):
@@ -190,7 +190,7 @@ def fetch_targeted_offers(queries):
     if not key:
         return [], {'SerpAPI': 'Clé SERPAPI_KEY absente du fichier .env'}
     unique, status = {}, {}
-    for query in queries[:3]:
+    for query in queries[:10]:
         label = 'Google Jobs / ' + query
         try:
             response = requests.get('https://serpapi.com/search.json', params={'engine':'google_jobs','q':'stage PFE '+query+' Maroc','gl':'ma','hl':'fr','api_key':key}, timeout=35)
@@ -217,3 +217,23 @@ def fetch_targeted_offers(queries):
         except (requests.RequestException, ValueError, TypeError):
             status[label]='Erreur réseau ou réponse API invalide'
     return list(unique.values()),status
+def dynamic_queries(cv_text):
+    from engine import extract, detect_jobs
+
+    info = extract(cv_text)
+
+    queries = detect_jobs(cv_text)
+    queries += list(profile_queries(info['skills']))
+
+    unique = []
+    seen = set()
+
+    for query in queries:
+        query = query.strip()
+        key = query.casefold()
+
+        if query and key not in seen:
+            unique.append(query)
+            seen.add(key)
+
+    return tuple(unique[:8])
